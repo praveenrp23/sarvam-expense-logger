@@ -1,3 +1,4 @@
+import base64
 import csv
 import json
 import os
@@ -11,6 +12,7 @@ API_KEY = os.getenv("SARVAM_API_KEY")
 
 CHAT_URL = "https://api.sarvam.ai/v1/chat/completions"
 STT_URL = "https://api.sarvam.ai/speech-to-text"
+TTS_URL = "https://api.sarvam.ai/text-to-speech"
 
 
 def transcribe_audio(audio_path: str) -> str:
@@ -93,6 +95,61 @@ def save_to_csv(expenses: list[dict], filename: str = "expenses.csv") -> None:
                 exp.get("amount", 0),
                 exp.get("category", "Other"),
             ])
+
+
+def generate_saving_tips(expenses_summary: str) -> str:
+    """Sarvam 105B use panni expenses summary-ku practical saving tips kudukkum."""
+    if not API_KEY:
+        raise ValueError("SARVAM_API_KEY missing! .env file check pannunga.")
+
+    headers = {
+        "api-subscription-key": API_KEY,
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "model": "sarvam-105b",
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "You are a friendly personal finance advisor for Indian students. "
+                    "Based on the user's expense summary, give 2-3 short, practical money-saving tips "
+                    "in simple Tanglish or Tamil. Keep it concise (under 80 words)."
+                ),
+            },
+            {"role": "user", "content": expenses_summary},
+        ],
+    }
+
+    response = requests.post(CHAT_URL, headers=headers, json=payload, timeout=30)
+    if response.status_code != 200:
+        print(f"API Error ({response.status_code}): {response.text}")
+    response.raise_for_status()
+    return response.json()["choices"][0]["message"]["content"].strip()
+
+
+def text_to_speech(text: str, speaker: str = "simran_en_customer") -> bytes:
+    """Bulbul TTS use panni text-a WAV audio bytes-ah maathum."""
+    if not API_KEY:
+        raise ValueError("SARVAM_API_KEY missing! .env file check pannunga.")
+
+    headers = {
+        "api-subscription-key": API_KEY,
+        "Content-Type": "application/json",
+    }
+    payload = {
+        "text": text[:500],
+        "language_code": "ta-IN",
+        "model": "bulbul:v4-flash",
+        "speaker": speaker,
+    }
+
+    response = requests.post(TTS_URL, headers=headers, json=payload, timeout=30)
+    if response.status_code != 200:
+        print(f"API Error ({response.status_code}): {response.text}")
+    response.raise_for_status()
+    audio_base64 = response.json()["audios"][0]
+    return base64.b64decode(audio_base64)
 
 
 if __name__ == "__main__":
