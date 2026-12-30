@@ -68,6 +68,9 @@ The app will open in your browser at `http://localhost:8501`.
 
 ---
 
+### 5. Demo Video Link
+* Link : [Demo Video](https://drive.google.com/file/d/1irNarc5Ss93GQsB9-x3lh6VOtspg5WtZ/view?usp=drive_link)
+
 ## 🔮 Future Enhancements
 
 * Monthly/weekly date filters and budget threshold alerts.
